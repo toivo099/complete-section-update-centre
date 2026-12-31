@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COMPLETE TV OS | Update Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#061329;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:35px 15px;background:#0b2040;border-bottom:2px solid #12baff}
+h1{color:#36c5ff;letter-spacing:2px}
+main{max-width:650px;margin:35px auto;padding:20px}
+.card{background:#102849;border:1px solid #21496e;border-radius:15px;padding:25px;margin:20px 0}
+button{background:#078bd0;color:white;border:0;border-radius:9px;padding:15px 22px;font-size:16px;cursor:pointer;margin:8px}
+button:disabled{opacity:.5}
+input{display:none}
+.progress{height:17px;background:#253c57;border-radius:20px;overflow:hidden;margin:20px 0}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#078bd0,#42e5ff);transition:width .2s}
+.status{color:#55d5ff;font-weight:bold}
+.small{color:#a9bfd8;font-size:13px}
+.version{font-size:24px;color:#55d5ff}
+footer{text-align:center;color:#829ab5;padding:30px}
+</style>
+</head>
+<body>
+<header>
+<h1>COMPLETE TV OS</h1>
+<p>OFFICIAL SOFTWARE UPDATE CENTER</p>
+</header>
+<main>
+<div class="card">
+<h2>System Update</h2>
+<p>Check and download the latest COMPLETE TV OS software.</p>
+<p class="small">LATEST VERSION</p>
+<div class="version" id="version">Check for updates</div>
+<p class="status" id="status">Ready</p>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<p id="percentage">0%</p>
+<button id="check">CHECK FOR UPDATES</button>
+<button id="download" disabled>DOWNLOAD UPDATE</button>
+<a id="apkLink" hidden></a>
+</div>
+
+<div class="card">
+<h2>Upload New APK</h2>
+<p>Select an APK to prepare a new release.</p>
+<input type="file" id="file" accept=".apk">
+<button id="select">SELECT APK</button>
+<p id="fileName" class="small">No file selected</p>
+<div class="progress"><div class="bar" id="uploadBar"></div></div>
+<p id="uploadPercent">0%</p>
+<p class="small">Uploading directly to GitHub requires a secure server connection and GitHub authorization. This page does not upload files to GitHub by itself.</p>
+</div>
+
+<div class="card">
+<h2>Installation Guide</h2>
+<p>1. Check for the latest update.</p>
+<p>2. Download the APK.</p>
+<p>3. Open the downloaded APK on your TV.</p>
+<p>4. Approve installation on your TV.</p>
+</div>
+</main>
+<footer>COMPLETE SECTION STUDIOS<br>COMPLETE TV OS UPDATE CENTER</footer>
+
+<script>
+const RELEASE="https://api.github.com/repos/REPLACE-USERNAME/complete-tv-os/releases/latest";
+let apkUrl="";
+const bar=document.getElementById("bar");
+const statusText=document.getElementById("status");
+const percentage=document.getElementById("percentage");
+const downloadButton=document.getElementById("download");
+
+document.getElementById("check").onclick=async()=>{
+statusText.textContent="Checking for updates...";
+bar.style.width="20%";
+percentage.textContent="Checking...";
+try{
+const response=await fetch(RELEASE);
+if(!response.ok)throw new Error("No published release found");
+const release=await response.json();
+const apk=release.assets.find(a=>a.name.toLowerCase().endsWith(".apk"));
+if(!apk)throw new Error("No APK found in latest release");
+apkUrl=apk.browser_download_url;
+document.getElementById("version").textContent=release.tag_name;
+statusText.textContent="Update available";
+bar.style.width="100%";
+percentage.textContent="100%";
+downloadButton.disabled=false;
+}catch(e){
+statusText.textContent=e.message;
+bar.style.width="0%";
+percentage.textContent="0%";
+}
+};
+
+downloadButton.onclick=async()=>{
+if(!apkUrl)return;
+statusText.textContent="Downloading update...";
+bar.style.width="0%";
+percentage.textContent="0%";
+try{
+const response=await fetch(apkUrl);
+if(!response.ok)throw new Error("Download failed");
+const total=Number(response.headers.get("content-length"))||0;
+if(!response.body||!total){
+window.location.href=apkUrl;
+statusText.textContent="Download started. Check your downloads.";
+return;
+}
+const reader=response.body.getReader();
+let received=0, chunks=[];
+while(true){
+const {done,value}=await reader.read();
+if(done)break;
+chunks.push(value);received+=value.length;
+const p=Math.round(received/total*100);
+bar.style.width=p+"%";
+percentage.textContent=p+"%";
+}
+const blob=new Blob(chunks,{type:"application/vnd.android.package-archive"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;a.download="COMPLETE-TV-OS.apk";a.click();
+URL.revokeObjectURL(url);
+statusText.textContent="Download completed. Ready to install.";
+}catch(e){
+statusText.textContent="Download could not be tracked. Opening APK link...";
+window.location.href=apkUrl;
+}
+};
+
+document.getElementById("select").onclick=()=>document.getElementById("file").click();
+document.getElementById("file").onchange=e=>{
+const file=e.target.files[0];
+if(!file)return;
+document.getElementById("fileName").textContent=file.name+" ("+(file.size/1048576).toFixed(2)+" MB)";
+document.getElementById("uploadPercent").textContent="Selected — not uploaded";
+};
+</script>
+</body>
+</html>
